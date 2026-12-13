@@ -7,7 +7,7 @@
 
 use anyhow::{anyhow, Result};
 use chrono::{Datelike, Duration, NaiveDate, Timelike, Utc};
-use chrono_tz::Asia::Kolkata;
+use chrono_tz::America::Toronto;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -994,7 +994,7 @@ async fn alert_feeds(http: &reqwest::Client, p: &Profile) -> Vec<Job> {
             .unwrap_or_default();
             let posted = chrono::DateTime::parse_from_rfc2822(date_txt.trim())
                 .or_else(|_| chrono::DateTime::parse_from_rfc3339(date_txt.trim()))
-                .map(|d| d.with_timezone(&Kolkata).format("%Y-%m-%d").to_string())
+                .map(|d| d.with_timezone(&Toronto).format("%Y-%m-%d").to_string())
                 .unwrap_or_default();
             let before = out.len();
             push_job(
@@ -1132,7 +1132,7 @@ async fn cover_letter(g: &Groq, p: &Profile, j: &mut Job) {
 
 // ---------------- Main ----------------
 
-fn next_runs_ist() -> Vec<String> {
+fn next_runs_et() -> Vec<String> {
     vec![
         "10:00 AM".into(),
         "1:00 PM".into(),
@@ -1141,16 +1141,16 @@ fn next_runs_ist() -> Vec<String> {
     ]
 }
 
-/// Which quarter of the search list to use: 10 AM → 0, 1 PM → 1, 4 PM → 2, 8 PM → 3
+/// Which quarter of the search list to use (America/Toronto): 10 AM → 0, 1 PM → 1, 4 PM → 2, 8 PM → 3
 fn current_slot() -> usize {
     if let Some(s) = env("SLOT").and_then(|v| v.parse().ok()) {
         return s;
     }
-    let h = Utc::now().with_timezone(&Kolkata).hour();
+    let h = Utc::now().with_timezone(&Toronto).hour();
     match h {
-        0..=11 => 0,
-        12..=14 => 1,
-        15..=17 => 2,
+        0..=12 => 0,
+        13..=15 => 1,
+        16..=19 => 2,
         _ => 3,
     }
 }
@@ -1180,7 +1180,7 @@ async fn main() -> Result<()> {
         .connect_timeout(StdDuration::from_secs(10))
         .build()?;
 
-    let now = Utc::now().with_timezone(&Kolkata);
+    let now = Utc::now().with_timezone(&Toronto);
     let today = now.format("%Y-%m-%d").to_string();
 
     // 1. Previous data from the live site (so history and statuses carry over between runs)
@@ -1489,7 +1489,7 @@ async fn main() -> Result<()> {
     let keep_runs = db.runs.len().saturating_sub(120);
     db.runs.drain(0..keep_runs);
     db.updated_at = now.to_rfc3339();
-    db.next_runs_ist = next_runs_ist();
+    db.next_runs_ist = next_runs_et();
     db.ai_enabled = groq.is_some();
 
     if let Some(dir) = std::path::Path::new(&out_path).parent() {

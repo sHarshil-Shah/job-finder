@@ -1,13 +1,14 @@
 name: Job Agent
 
 # GitHub often delays or skips cron runs, so this checks every hour (at :41, a quiet minute)
-# and only runs the agent when the current time slot hasn't run yet today:
-#   10 AM – 12:59 PM IST → slot 0     1 PM – 3:59 PM → slot 1
-#   4 PM – 7:59 PM IST   → slot 2     8 PM – 11:59 PM → slot 3
+# and only runs the agent when the current time slot hasn't run yet today (America/Toronto):
+#   10 AM – 12:59 PM ET → slot 0     1 PM – 3:59 PM → slot 1
+#   4 PM – 7:59 PM ET   → slot 2     8 PM – 11:59 PM → slot 3
+# Cron covers both EST and EDT so the Toronto slot check can decide.
 # If one trigger is dropped, the next hour catches up. Skipped checks take a few seconds.
 on:
   schedule:
-    - cron: "41 4-17 * * *"   # 10:11 AM – 11:11 PM IST, every hour
+    - cron: "41 14-23,0-4 * * *"   # ~10:11 AM – 11:11 PM Eastern, every hour
   workflow_dispatch:          # Run workflow button: always runs
 
 permissions:
@@ -35,7 +36,7 @@ jobs:
           PAGES_URL="https://${OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
           echo "pages_url=$PAGES_URL" >> "$GITHUB_OUTPUT"
 
-          slot_of() {  # IST hour → slot (or empty before 10 AM)
+          slot_of() {  # Eastern hour → slot (or empty before 10 AM)
             local h=$((10#$1))
             if   [ $h -ge 20 ]; then echo 3
             elif [ $h -ge 16 ]; then echo 2
@@ -43,9 +44,9 @@ jobs:
             elif [ $h -ge 10 ]; then echo 0
             fi
           }
-          TODAY=$(TZ=Asia/Kolkata date +%F)
-          SLOT=$(slot_of "$(TZ=Asia/Kolkata date +%H)")
-          echo "IST now: $(TZ=Asia/Kolkata date '+%F %H:%M')  slot: ${SLOT:-none}"
+          TODAY=$(TZ=America/Toronto date +%F)
+          SLOT=$(slot_of "$(TZ=America/Toronto date +%H)")
+          echo "Eastern now: $(TZ=America/Toronto date '+%F %H:%M %Z')  slot: ${SLOT:-none}"
 
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "Manual run – running now"
@@ -54,7 +55,7 @@ jobs:
             exit 0
           fi
           if [ -z "$SLOT" ]; then
-            echo "Before 10 AM IST – nothing to do"
+            echo "Before 10 AM Eastern – nothing to do"
             echo "run=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -65,7 +66,7 @@ jobs:
                  | jq -r --arg d "$TODAY" '.runs[]?.at | select(startswith($d)) | .[11:13]' || true)
           for h in $DONE; do
             if [ "$(slot_of "$h")" = "$SLOT" ]; then
-              echo "Slot $SLOT already ran today (at $h:xx IST) – skipping"
+              echo "Slot $SLOT already ran today (at $h:xx ET) – skipping"
               echo "run=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi

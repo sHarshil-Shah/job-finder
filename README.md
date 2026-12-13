@@ -2,7 +2,7 @@
 
 > © 2026 Sandeep Miriyala. Licensed under [Creative Commons Attribution-NonCommercial 4.0 International](LICENSE). Commercial use requires separate permission.
 
-Four times a day (around 10 AM, 1 PM, 4 PM and 8 PM IST) a GitHub Action runs a **Rust** agent that:
+Four times a day (around 10 AM, 1 PM, 4 PM and 8 PM Eastern / America/Toronto) a GitHub Action runs a **Rust** agent that:
 
 1. Uses **Groq web search** to find publicly indexed job listings on **LinkedIn, Naukri, Indeed, Foundit, Instahyre, Glassdoor, Hirist**, remote job sites and company career pages. It does not call job-board APIs or fetch job-board pages directly.
 2. Removes duplicates, irrelevant and old postings (older than 10 days), and keeps history from earlier runs.
@@ -53,9 +53,9 @@ See [Project Purpose, License, and Use](docs/project-purpose-and-use.md) for add
 Edit the `PROFILE` secret (the full JSON) → `searches`. Then re-run the workflow. The committed `profile.json` is only a stub. Each run uses `searches_per_run` lines (default 2) and moves on to the next lines in the following run, so all 16 lines are covered every 2 days while staying inside Groq's free daily tokens. Write them like Google searches, e.g. `site:naukri.com .NET technical lead Hyderabad`.
 
 ## How the schedule works
-GitHub often runs cron jobs late or skips them. So the workflow checks **every hour from 10:11 AM to 11:11 PM IST**. Each check reads the run log in your live `jobs.json` and runs the agent only if the current slot hasn't run yet today:
+GitHub often runs cron jobs late or skips them. So the workflow checks **every hour from about 10:11 AM to 11:11 PM Eastern** (America/Toronto, EST/EDT). Each check reads the run log in your live `jobs.json` and runs the agent only if the current slot hasn't run yet today:
 
-| Slot | IST window |
+| Slot | Eastern window |
 |---|---|
 | 0 | 10:00 AM – 12:59 PM |
 | 1 | 1:00 PM – 3:59 PM |

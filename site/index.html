@@ -195,7 +195,7 @@ const safeJobUrl = (value) => {
   } catch { return ""; }
 };
 const color = (s) => (s >= 75 ? "#1f8a4c" : s >= 60 ? "#c98a00" : "#7a8394");
-const todayStr = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+const todayStr = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
 // Days since a YYYY-MM-DD date (null if unknown)
 const ageDays = (d) => {
   if (!/^\d{4}-\d{2}-\d{2}/.test(d || "")) return null;
@@ -251,7 +251,7 @@ function renderStats() {
 function renderChart() {
   const days = [];
   for (let i = 13; i >= 0; i--) {
-    const d = new Date(Date.now() - i * 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    const d = new Date(Date.now() - i * 86400000).toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
     days.push(d);
   }
   const counts = days.map((d) => Object.values(tracker).filter((t) => t.applied === d).length);
@@ -471,7 +471,7 @@ fetch("jobs.json", { cache: "no-store" })
     data = d;
     // Show only jobs posted in the last N days (default 7). Jobs with no posting date are kept.
     const maxAge = d.max_post_age_days || 10;
-    $("jobDate").min = new Date(Date.now() - maxAge * 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    $("jobDate").min = new Date(Date.now() - maxAge * 86400000).toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
     $("allDates").textContent = `Last ${maxAge} days`;
     $("allDates").title = `Show every job posted in the last ${maxAge} days`;
     let savedMin = null;
@@ -485,8 +485,8 @@ fetch("jobs.json", { cache: "no-store" })
         return age === null || age <= maxAge;
       })
       .map((j) => ({ ...j, url: safeJobUrl(j.url) }));
-    const upd = d.updated_at ? new Date(d.updated_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) : "–";
-    $("sub").textContent = `Updated ${upd} IST · auto-updates at ${(d.next_runs_ist || []).join(", ")} · ${d.ai_enabled ? "AI scoring + cover letters on" : "add GROQ_API_KEY for AI"}`;
+    const upd = d.updated_at ? new Date(d.updated_at).toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "medium", timeStyle: "short" }) : "–";
+    $("sub").textContent = `Updated ${upd} ET · auto-updates at ${(d.next_runs_ist || []).join(", ")} · ${d.ai_enabled ? "AI scoring + cover letters on" : "add GROQ_API_KEY for AI"}`;
     renderAll();
   })
   .catch(() => { $("list").innerHTML = '<div class="empty">No job data yet. In GitHub: Actions → “Job Agent” → Run workflow.</div>'; renderAll(); });
