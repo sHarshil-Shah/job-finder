@@ -26,10 +26,12 @@ See [Project Purpose, License, and Use](docs/project-purpose-and-use.md) for add
 
 ---
 
-## Setup (one key only)
+## Setup (secrets)
 
 1. **Groq key (free):** https://console.groq.com → API Keys → Create API Key.
-2. **Repo secret:** Settings → Secrets and variables → Actions → New repository secret → Name `GROQ_API_KEY`.
+2. **Repo secrets** (Settings → Secrets and variables → Actions):
+   - `GROQ_API_KEY` — Groq API key
+   - `PROFILE` — full `profile.json` contents (name, email, searches, `alert_feeds`). The Job Agent workflow writes this over `profile.json` before each run.
 3. **Pages:** Settings → Pages → Source: **GitHub Actions**. The repo must be **Public**.
 4. **First run:** Actions → **Job Agent** → Run workflow (first run ~3–5 min while Rust compiles; later runs are faster thanks to caching).
 5. Open `https://sandeep-miriyala.github.io/job-finder/` → **Install app** (Android/desktop) or Share → Add to Home Screen (iPhone).
@@ -40,7 +42,7 @@ See [Project Purpose, License, and Use](docs/project-purpose-and-use.md) for add
 |---|---|
 | `agent/src/main.rs` | The Rust agent (search, scoring, cover letters, history) |
 | `agent/Cargo.toml` | Rust dependencies |
-| `profile.json` | **Your settings** – name, email, summary, search lines, skills, limits. `phone` is optional; leave it out to keep your number off the public dashboard |
+| `profile.json` | Public stub. Each Job Agent run replaces it with the `PROFILE` secret |
 | `.github/workflows/fork-report.yml` | Daily email listing who forked or starred the repo (needs `GMAIL_USER` and `GMAIL_APP_PASSWORD` secrets) |
 | `site/index.html` | Dashboard (tracker, charts, cover letters) |
 | `site/sw.js`, `site/manifest.webmanifest`, `site/icons/` | PWA (install + offline) |
@@ -48,7 +50,7 @@ See [Project Purpose, License, and Use](docs/project-purpose-and-use.md) for add
 | `.github/workflows/quality.yml` | Formatting, tests, Clippy and dependency security audit |
 
 ## Change what it searches for
-Edit `profile.json` → `searches`. Each run uses `searches_per_run` lines (default 2) and moves on to the next lines in the following run, so all 16 lines are covered every 2 days while staying inside Groq's free daily tokens. Write them like Google searches, e.g. `site:naukri.com .NET technical lead Hyderabad`.
+Edit the `PROFILE` secret (the full JSON) → `searches`. Then re-run the workflow. The committed `profile.json` is only a stub. Each run uses `searches_per_run` lines (default 2) and moves on to the next lines in the following run, so all 16 lines are covered every 2 days while staying inside Groq's free daily tokens. Write them like Google searches, e.g. `site:naukri.com .NET technical lead Hyderabad`.
 
 ## How the schedule works
 GitHub often runs cron jobs late or skips them. So the workflow checks **every hour from 10:11 AM to 11:11 PM IST**. Each check reads the run log in your live `jobs.json` and runs the agent only if the current slot hasn't run yet today:
@@ -78,12 +80,7 @@ LinkedIn **groups** and the logged-in **hashtag feed** need a LinkedIn login, so
 1. Go to https://www.google.com/alerts and type a search, e.g. `".NET" "technical lead" hiring Hyderabad`.
 2. **Show options** → How often: *As-it-happens* · Sources: *Automatic* · Region: *India* · **Deliver to: RSS feed** → **Create alert**.
 3. Click the RSS icon next to the alert and copy its address.
-4. Paste it into `profile.json`:
-   ```json
-   "alert_feeds": [
-     "https://www.google.com/alerts/feeds/1234567890/9876543210"
-   ],
-   ```
+4. Add the URL to `alert_feeds` in the `PROFILE` secret (the full JSON), not in the committed `profile.json`.
 Add up to 10 alerts. Good ones:
 - For safety, the agent accepts only HTTPS Google Alerts feed URLs (`www.google.com/alerts/feeds/`) and does not follow redirects.
 - `site:linkedin.com/jobs ".NET" lead Hyderabad` (LinkedIn job pages)
@@ -117,8 +114,8 @@ Add up to 10 alerts. Good ones:
 
 ## Privacy
 - Your dashboard and its `jobs.json` are **public web pages**, and they include the cover letters.
-- `profile.json` is committed to this repository. In a public repository, its name, email and search preferences are public too; remove anything you do not want published.
-- The agent sends the profile summary and job details to Groq for scoring. Cover-letter requests also include the candidate name and contact details configured in `profile.json`. Keep `GROQ_API_KEY` in GitHub Actions secrets, never in the profile.
+- Keep name, email, and Google Alerts RSS URLs in the `PROFILE` secret, not in the committed `profile.json`. Cover letters on the public dashboard still include name and email from that secret.
+- The agent sends the profile summary and job details to Groq for scoring. Keep `GROQ_API_KEY` in Actions secrets.
 - Leave `phone` out of `profile.json` (the default). Cover letters then end with your name and email only. Each run also removes any phone number found in saved cover letters.
 - Add your phone number by hand when you send an application.
 

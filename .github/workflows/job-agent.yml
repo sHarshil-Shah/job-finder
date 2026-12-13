@@ -84,6 +84,22 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Write profile.json from PROFILE secret
+        env:
+          PROFILE: ${{ secrets.PROFILE }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          raw = os.environ.get("PROFILE", "")
+          if not raw.strip():
+              print("PROFILE secret is missing", file=sys.stderr)
+              sys.exit(1)
+          json.loads(raw)
+          with open("profile.json", "w", encoding="utf-8") as f:
+              f.write(raw if raw.endswith("\n") else raw + "\n")
+          print("Wrote profile.json from PROFILE secret")
+          PY
+
       - name: Cache Rust build
         uses: actions/cache@v6
         with:
